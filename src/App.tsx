@@ -1,42 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import Header from './components/Header'
 import Produtos from './containers/Produtos'
-
 import { GlobalStyle } from './styles'
-
-export type Produto = {
-  id: number
-  nome: string
-  preco: number
-  imagem: string
-}
+import { useGetProdutosQuery } from './api/apiSlice'
+import { RootState } from './app/store'
+import { Produto } from './types/Produto'
+import { addToCart } from './slices/cartSlice'
+import { toggleFavorite } from './slices/favoritesSlice'
 
 function App() {
-  const [produtos, setProdutos] = useState<Produto[]>([])
-  const [carrinho, setCarrinho] = useState<Produto[]>([])
-  const [favoritos, setFavoritos] = useState<Produto[]>([])
-
-  useEffect(() => {
-    fetch('https://fake-api-tau.vercel.app/api/ebac_sports')
-      .then((res) => res.json())
-      .then((res) => setProdutos(res))
-  }, [])
+  const dispatch = useDispatch()
+  const carrinho = useSelector((state: RootState) => state.cart)
+  const favoritos = useSelector((state: RootState) => state.favorites)
+  const { data: produtos = [], isLoading } = useGetProdutosQuery()
 
   function adicionarAoCarrinho(produto: Produto) {
     if (carrinho.find((p) => p.id === produto.id)) {
       alert('Item já adicionado')
     } else {
-      setCarrinho([...carrinho, produto])
+      dispatch(addToCart(produto))
     }
   }
 
   function favoritar(produto: Produto) {
-    if (favoritos.find((p) => p.id === produto.id)) {
-      const favoritosSemProduto = favoritos.filter((p) => p.id !== produto.id)
-      setFavoritos(favoritosSemProduto)
-    } else {
-      setFavoritos([...favoritos, produto])
-    }
+    dispatch(toggleFavorite(produto))
+  }
+
+  if (isLoading) {
+    return <p>Carregando produtos...</p>
   }
 
   return (
